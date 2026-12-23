@@ -521,6 +521,14 @@ config CPU_FREQ_GOV_PIXUTIL
 
           If in doubt, say N.
 
+config CPU_FREQ_GOV_WALT
+	bool "'walt' cpufreq policy governor"
+	depends on CPU_FREQ && SMP && SCHED_WALT
+	select CPU_FREQ_GOV_ATTR_SET
+	select IRQ_WORK
+	help
+	  WALT-utilization based governor, ported from NGK-ULT-V3.
+
 comment "CPU frequency scaling drivers"
 
 config CPUFREQ_DT
