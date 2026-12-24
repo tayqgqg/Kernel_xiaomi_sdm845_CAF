@@ -4,7 +4,7 @@ qcom,e10_atl_4000mah {
 	qcom,max-voltage-uv = <4400000>;
 	qcom,fastchg-current-ma = <3600>;
 	qcom,nom-batt-capacity-mah = <4000>;
-	qcom,fg-cc-cv-threshold-mv = <4390>;
+	qcom,fg-cc-cv-threshold-mv = <4400>;
 	qcom,batt-id-kohm = <68>;
 	qcom,battery-beta = <3380>;
 	qcom,battery-type = "e10_atl_4000mAh";
@@ -20,10 +20,10 @@ qcom,e10_atl_4000mah {
 				151 450  4400000
 				451 750  4400000>;
 	qcom,dynamic-fv-ranges = <0    100  4400000
-			101  200  4380000
-			201  300  4360000
-			301  400  4340000
-			401  500  4340000>;
+			101  200  4400000
+			201  300  4400000
+			301  400  4400000
+			401  500  4400000>;
 	qcom,checksum = <0xA0E7>;
 	qcom,gui-version = "PMI8998GUI - 2.0.0.58";
 	qcom,fg-profile-data = [
