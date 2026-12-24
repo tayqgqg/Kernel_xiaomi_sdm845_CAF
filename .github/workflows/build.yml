@@ -148,6 +148,9 @@ jobs:
           git pull origin "$BRANCH" --ff-only || true
           # Fetch NoMount, BakaSU and Baseband-guard at upstream HEAD.
           bash scripts/fetch-modules.sh
+          # KazeSU certificate is 1308 bytes, above BakaSU's 1024 limit.
+          sed -i "s/#define CERT_MAX_LENGTH 1024/#define CERT_MAX_LENGTH 1536/" BakaSU/kernel/manager/apk_sign.c
+          grep -q "define CERT_MAX_LENGTH 1536" BakaSU/kernel/manager/apk_sign.c
 
       - name: Apply ReKernel patches
         run: |
