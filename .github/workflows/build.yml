@@ -47,8 +47,8 @@ env:
   KSU_EXPECTED_SIZE: "0x51c"
   KSU_EXPECTED_HASH: "d91ed440459ff575f9bbdb0b294f8d679b1591a37538aafcf1d0073da5dbe968"
   # XECKernelPro manager (second trusted certificate, from repository variables).
-  KSU_EXPECTED_PR_BUILD_SIZE: ${{ vars.XEC_CERT_SIZE }}
-  KSU_EXPECTED_PR_BUILD_HASH: ${{ vars.XEC_CERT_HASH }}
+  XEC_CERT_SIZE: ${{ vars.XEC_CERT_SIZE }}
+  XEC_CERT_HASH: ${{ vars.XEC_CERT_HASH }}
   # clang is the actual compiler; ZyCromerZ Clang bundles its own GNU
   # binutils (aarch64-linux-gnu-* and arm-linux-gnueabi-*) for ld/ar/nm
   # and the 32-bit vDSO, so no separate AOSP GCC prebuilt is needed.
@@ -154,6 +154,10 @@ jobs:
           # KazeSU certificate is 1308 bytes, above BakaSU's 1024 limit.
           sed -i "s/#define CERT_MAX_LENGTH 1024/#define CERT_MAX_LENGTH 1536/" BakaSU/kernel/manager/apk_sign.c
           grep -q "define CERT_MAX_LENGTH 1536" BakaSU/kernel/manager/apk_sign.c
+          # XECKernelPro gets its own key slot, so the kernel is not flagged as a PR build.
+          test -n "$XEC_CERT_SIZE" && test -n "$XEC_CERT_HASH"
+          sed -i "/{ EXPECTED_SIZE, EXPECTED_HASH }, \/\/ Custom/a\\    { ${XEC_CERT_SIZE}, \"${XEC_CERT_HASH}\" }, // XECKernelPro" BakaSU/kernel/manager/apk_sign.c
+          grep -q "// XECKernelPro" BakaSU/kernel/manager/apk_sign.c
 
       - name: Apply ReKernel patches
         run: |
