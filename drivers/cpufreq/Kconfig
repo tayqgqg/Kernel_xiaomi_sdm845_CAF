@@ -297,6 +297,40 @@ config CPU_BOOST
 
 	  If in doubt, say N.
 
+config CPU_INPUT_BOOST
+	bool "CPU Input Boost"
+	depends on CPU_FREQ && INPUT && DRM_MSM
+	help
+	  Sultan's CPU boost on touch/key input and screen wake.
+
+if CPU_INPUT_BOOST
+
+config INPUT_BOOST_DURATION_MS
+	int "Input boost duration (ms)"
+	default "100"
+
+config WAKE_BOOST_DURATION_MS
+	int "Wake boost duration (ms)"
+	default "1000"
+
+config INPUT_BOOST_FREQ_LP
+	int "Little cluster input boost freq"
+	default "1228800"
+
+config INPUT_BOOST_FREQ_PERF
+	int "Big cluster input boost freq"
+	default "1056000"
+
+config MAX_BOOST_FREQ_LP
+	int "Little cluster max boost freq"
+	default "1766400"
+
+config MAX_BOOST_FREQ_PERF
+	int "Big cluster max boost freq"
+	default "2803200"
+
+endif
+
 config CPU_FREQ_GOV_SCHEDUTIL
 	bool "'schedutil' cpufreq policy governor"
 	depends on CPU_FREQ && SMP
