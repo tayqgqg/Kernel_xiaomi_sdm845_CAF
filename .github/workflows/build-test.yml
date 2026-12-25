@@ -68,6 +68,9 @@ env:
   # Also accept the KazeSU manager APK (values from KazeSU kernel/Kbuild).
   KSU_EXPECTED_SIZE: "0x51c"
   KSU_EXPECTED_HASH: "d91ed440459ff575f9bbdb0b294f8d679b1591a37538aafcf1d0073da5dbe968"
+  # XECKernelPro manager (second trusted certificate, from repository variables).
+  KSU_EXPECTED_PR_BUILD_SIZE: ${{ vars.XEC_CERT_SIZE }}
+  KSU_EXPECTED_PR_BUILD_HASH: ${{ vars.XEC_CERT_HASH }}
   # clang is the actual compiler; ZyCromerZ Clang bundles its own GNU
   # binutils (aarch64-linux-gnu-* and arm-linux-gnueabi-*) for ld/ar/nm
   # and the 32-bit vDSO, so no separate AOSP GCC prebuilt is needed.
