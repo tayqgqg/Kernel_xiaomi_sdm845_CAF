@@ -132,7 +132,7 @@ ui_print "--------------------------------------------------------"
 #
 # The zip ships TWO kernel images at its root: Image.gz-dtb (Normal,
 # the LineageOS table, max 710MHz, chosen by default) and
-# Image.gz-dtb-oc (the stock table with the 1000MHz level).
+# Image.gz-dtb-oc (the stock table with the 843MHz level).
 # ak3-core.sh's flash_boot() picks the
 # first name it finds from a fixed list, so the choice has to be made
 # by renaming the selected file to Image.gz-dtb BEFORE write_boot.
@@ -152,7 +152,7 @@ ui_print "--------------------------------------------------------"
 gpu_choice_ui() { ui_print " $1"; }
 if [ -f Image.gz-dtb-oc ]; then
   gpu_choice_ui "--------------------------------------------------------"
-  gpu_choice_ui " VolUp          OC     1000MHz"
+  gpu_choice_ui " VolUp          OC     843MHz"
   gpu_choice_ui " VolDown        Normal 710MHz"
   gpu_choice_ui " No key (5s)   Normal 710MHz"
   gpu_choice=""
@@ -169,7 +169,7 @@ if [ -f Image.gz-dtb-oc ]; then
   done
   if [ "$gpu_choice" = "oc" ]; then
     mv -f Image.gz-dtb-oc Image.gz-dtb
-    gpu_choice_ui " GPU OC selected (1000MHz)"
+    gpu_choice_ui " GPU OC selected (843MHz)"
   else
     gpu_choice_ui " GPU Normal selected (710MHz)"
   fi
