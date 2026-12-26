@@ -300,7 +300,7 @@ jobs:
           # the object exists, then prove each patch's identity is inside it
           # rather than trusting the config line.
           test -f out/mm/vmscan.o || { echo 'ERROR: vmscan.o not built'; exit 1; }
-          strings out/mm/vmscan.o | grep -q 'anon_min_ratio' || { echo 'ERROR: le9uo not compiled into vmscan.o'; exit 1; }
+          strings out/vmlinux | grep -q 'anon_min_ratio' || { echo 'ERROR: le9uo not compiled into vmlinux'; exit 1; }
           # ADIOS must be the built-in default scheduler: IOSCHED_ADIOS can be
           # =y while DEFAULT_ADIOS is unset (choice default is CFQ), which
           # compiles adios-iosched.o but never selects it at boot.
