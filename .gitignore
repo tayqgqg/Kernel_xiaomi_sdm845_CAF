@@ -132,4 +132,4 @@ genheaders
 # fetched at build time by scripts/fetch-modules.sh
 /NoMount/
 /Baseband-guard/
-/BakaSU/
+/KazeSU/

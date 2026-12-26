@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch NoMount, BakaSU and Baseband-guard at upstream HEAD.
+# Fetch NoMount, KazeSU and Baseband-guard at upstream HEAD.
 # These directories are gitignored: the kernel tree keeps only the symlinks
 # (fs/nomount, drivers/kernelsu, security/baseband-guard) plus the Kconfig/
 # Makefile integration. No submodule sync needed.
@@ -15,7 +15,7 @@ sync() { # <dir> <url>
     git -C "$dir" reset --hard FETCH_HEAD
   else
     echo "==> $dir: clone $url"
-    # No --depth: BakaSU's Kbuild counts commits (git rev-list --count HEAD)
+    # No --depth: KazeSU's Kbuild counts commits (git rev-list --count HEAD)
     # for its version code, and a shallow clone makes it unshallow at build.
     git clone --filter=blob:none "$url" "$dir"
   fi
@@ -23,8 +23,14 @@ sync() { # <dir> <url>
 
 sync NoMount        https://github.com/maxsteeel/nomount
 sync Baseband-guard https://github.com/vc-teahouse/Baseband-guard
-sync BakaSU         https://github.com/Baka-SU/BakaSU
+# KazeSU is pinned: patches/kazesu/*.patch only applies to this commit.
+KAZESU_COMMIT=6b9209f5d76b38c5f91ac28fa151c9736ec0da09
+[ -e KazeSU/.git ] || git clone https://github.com/KazeSU/KazeSU KazeSU
+git -C KazeSU fetch -q origin
+git -C KazeSU checkout -q -f "$KAZESU_COMMIT"
+git -C KazeSU clean -qfdx
+for p in patches/kazesu/*.patch; do git -C KazeSU apply --whitespace=nowarn "../$p"; done
 
 test -d NoMount/kernel/src
 test -d Baseband-guard/tracing
-test -d BakaSU/kernel
+test -d KazeSU/kernel

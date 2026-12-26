@@ -1,4 +1,4 @@
-name: BakaSU Test (single device)
+name: KazeSU Test (single device)
 
 # Test-only twin of build.yml: builds ONE device chosen at dispatch time,
 # uploads only a workflow artifact (flashable AnyKernel3 zip), and never
@@ -37,7 +37,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bakasu-test-${{ github.ref }}
+  group: kazesu-test-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -176,15 +176,9 @@ jobs:
           git checkout "$BRANCH" || git checkout -b "$BRANCH"
           # Pull latest changes for current branch
           git pull origin "$BRANCH" --ff-only || true
-          # Fetch NoMount, BakaSU and Baseband-guard at upstream HEAD.
+          # Fetch NoMount, KazeSU and Baseband-guard at upstream HEAD.
           bash scripts/fetch-modules.sh
-          # KazeSU certificate is 1308 bytes, above BakaSU's 1024 limit.
-          sed -i "s/#define CERT_MAX_LENGTH 1024/#define CERT_MAX_LENGTH 1536/" BakaSU/kernel/manager/apk_sign.c
-          grep -q "define CERT_MAX_LENGTH 1536" BakaSU/kernel/manager/apk_sign.c
-          # XECKernelPro gets its own key slot, so the kernel is not flagged as a PR build.
           test -n "$XEC_CERT_SIZE" && test -n "$XEC_CERT_HASH"
-          sed -i "/{ EXPECTED_SIZE, EXPECTED_HASH }, \/\/ Custom/a\\    { ${XEC_CERT_SIZE}, \"${XEC_CERT_HASH}\" }, // XECKernelPro" BakaSU/kernel/manager/apk_sign.c
-          grep -q "// XECKernelPro" BakaSU/kernel/manager/apk_sign.c
 
       - name: Apply ReKernel patches
         run: |
@@ -216,7 +210,7 @@ jobs:
           make ARCH=$KERNEL_ARCH CC="$PWD/tc/zyc-clang/bin/clang" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="$PWD/tc/zyc-clang/bin/aarch64-linux-gnu-" CROSS_COMPILE_ARM32="$PWD/tc/zyc-clang/bin/arm-linux-gnueabi-" O=out $DEFCONFIG
           # Enable extra configs for better Android compatibility
           sed -i 's/# CONFIG_LOCALVERSION_AUTO is not set/CONFIG_LOCALVERSION_AUTO=y/' out/.config
-          sed -i 's/# CONFIG_LOCALVERSION is not set/CONFIG_LOCALVERSION="-bakasu-susfs"/' out/.config
+          sed -i 's/# CONFIG_LOCALVERSION is not set/CONFIG_LOCALVERSION="-kazesu-susfs"/' out/.config
           # Re-resolve the checked-in device config before validation.
           make ARCH=$KERNEL_ARCH CC="$PWD/tc/zyc-clang/bin/clang" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="$PWD/tc/zyc-clang/bin/aarch64-linux-gnu-" CROSS_COMPILE_ARM32="$PWD/tc/zyc-clang/bin/arm-linux-gnueabi-" O=out olddefconfig
           # Ensure key features are enabled
@@ -287,33 +281,11 @@ jobs:
       - name: Build kernel Image.gz
         run: |
           set -o pipefail
-          # BakaSU preinit: a static nolibc runner (kernel/preinit/runner) that
-          # preinit/blob.S .incbins into .init.rodata. It is swapped in for the
-          # first "/system/bin/init selinux_setup" execve of PID 1, letting
-          # KernelSU act before SELinux locks down. Android 10+ init runs
-          # selinux_setup without a separate execve, so without preinit the
-          # KernelSU init hook can't intercept and the boot path differs.
-          # The upstream preinit_runner.mk builds the runner with the host
-          # clang (no --target), which on this 4.9 CAF tree produces an
-          # x86_64 object the aarch64 linker rejects:
-          #   aarch64-linux-android-ld: drivers/kernelsu/preinit/runner.elf.o:
-          #       Relocations in generic ELF (EM: 62)
-          #   blob.S:10: Error: file not found: .../out/drivers/kernelsu/preinit/runner.elf
-          # We force --target=aarch64-linux-gnu (sed below) so the runner builds
-          # and links for arm64 and preinit is enabled. headers_install runs
-          # automatically once we stop shadowing out/usr/include with a file.
-          sed -i 's|-ffreestanding|--target=aarch64-linux-gnu -ffreestanding|' BakaSU/kernel/tools/code_generation/preinit_runner/preinit_runner.mk
-          # Capture build stdout: BakaSU kernel/Kbuild prints its own version
+          # Capture build stdout: KazeSU kernel/Kbuild prints its own version
           # banner via $(info ...). Grep that instead of recomputing from the
           # fetched source, so Kbuild stays the single source of truth.
           make -j$(nproc) ARCH=$KERNEL_ARCH CC="$PWD/tc/zyc-clang/bin/clang" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="$PWD/tc/zyc-clang/bin/aarch64-linux-gnu-" CROSS_COMPILE_ARM32="$PWD/tc/zyc-clang/bin/arm-linux-gnueabi-" O=out Image.gz 2>&1 | tee build-$DEVICE.log
           cp out/arch/arm64/boot/Image.gz out/Image.gz/
-          # Prove the preinit runner built and linked into the image. The
-          # The "preinit: runner staged" line is emitted at runtime by
-          # ksu_preinit_init(), not at build time, so we assert on the artifacts
-          # themselves (runner.elf + blob.o) instead of grepping the build log.
-          test -f out/drivers/kernelsu/preinit/runner.elf || { echo 'ERROR: preinit runner.elf missing'; exit 1; }
-          test -f out/drivers/kernelsu/preinit/blob.o || { echo 'ERROR: preinit blob.o missing'; exit 1; }
           # ntsync must be built in, not silently dropped by Kconfig deps
           test -f out/drivers/misc/ntsync.o || { echo 'ERROR: ntsync.o not built'; exit 1; }
           # POC Selector is #included into fair.o, so fair.o is the only
@@ -372,8 +344,8 @@ jobs:
           # %q: values get shell-quoted, because BMGR contains spaces and commas
           # and the file is sourced later (unquoted, `Official,` ran as a command).
           {
-            printf 'BCODE=%q\n' "$(sed -n 's/^-- BakaSU version code:[[:space:]]*//p' build-$DEVICE.log | head -n1)"
-            printf 'BNAME=%q\n' "$(sed -n 's/^-- BakaSU version name:[[:space:]]*//p' build-$DEVICE.log | head -n1)"
+            printf 'BCODE=%q\n' "$(sed -n 's/^-- KazeSU version: \([0-9]*\).*/\1/p' build-$DEVICE.log | head -n1)"
+            printf 'BNAME=%q\n' "$(sed -n 's/^-- KazeSU version: [0-9]* \[\(.*\)\]$/\1/p' build-$DEVICE.log | head -n1)"
             printf 'BMGR=%q\n' "$(sed -n 's/^-- Supported Managers:[[:space:]]*//p' build-$DEVICE.log | head -n1)"
           } > artifacts/BKSU_VERSION.txt
           cat artifacts/BKSU_VERSION.txt
@@ -463,7 +435,7 @@ jobs:
             # TWRP ERROR 1 before the script runs. Dash only, no brackets.
             sed -i "s/kernel.string=.*/kernel.string=TanpaNama Kernel ${BRANCH} for $DEVICE - ${VARIANT_UC}/" out/img/anykernel.sh
             sed -i "s|## Kernel xiaomi sdm845.*|## Kernel xiaomi sdm845 (CAF 4.9.337) by RanggaWbp|" out/img/anykernel.sh
-            sed -i "s|## Features:.*|## Features: BakaSU + SUSFS + NoMount + BBG + DroidSpaces + ReKernel + NTSYNC + BORE + ADIOS + MGLRU + LZ4 + LZ4KD + LE9UO + Re-swappiness + BBRv3 + POC Selector + Reflex + VPNHide Next|" out/img/anykernel.sh
+            sed -i "s|## Features:.*|## Features: KazeSU + SUSFS + NoMount + BBG + DroidSpaces + ReKernel + NTSYNC + BORE + ADIOS + MGLRU + LZ4 + LZ4KD + LE9UO + Re-swappiness + BBRv3 + POC Selector + Reflex + VPNHide Next|" out/img/anykernel.sh
             # Same class of failure as above, caught before zipping: TWRP only
             # reports "Updater process ended with ERROR: 1" with no line number,
             # so a syntax error has to be caught here instead of in the field.
@@ -472,7 +444,7 @@ jobs:
             # the installer renames over it only on VolUP.
             cp out/Image.gz-dtb-normal/Image.gz-dtb-normal out/img/Image.gz-dtb
             cp out/Image.gz-dtb/Image.gz-dtb out/img/Image.gz-dtb-oc
-            ZIP_NAME="BakaSU-SUSFS-$DEVICE-${VARIANT_UC}-v${RUN_ID}-$(date +%Y%m%d).zip"
+            ZIP_NAME="KazeSU-SUSFS-$DEVICE-${VARIANT_UC}-v${RUN_ID}-$(date +%Y%m%d).zip"
             ( cd out/img && zip -r9 "$GITHUB_WORKSPACE/artifacts/$ZIP_NAME" . )
             unzip -l "artifacts/$ZIP_NAME" | tail -n 12
             echo "::endgroup::"
@@ -491,7 +463,7 @@ jobs:
             echo "Model: $MODEL ($DEVICE)"
             echo "Branch: $BRANCH"
             echo "Run: $RUN_ID"
-            echo "BakaSU: $BNAME (code $BCODE)"
+            echo "KazeSU: $BNAME (code $BCODE)"
             echo "Supported: $BMGR"
             echo "Kernel: CAF 4.9.337 $KVER"
             echo "Date: $(date -u '+%Y-%m-%d %H:%M UTC')"
@@ -501,7 +473,7 @@ jobs:
         run: |
           set -eu
           {
-            echo "## BakaSU test build (artifact only, no release)"
+            echo "## KazeSU test build (artifact only, no release)"
             echo "- Device: $MODEL ($DEVICE)"
             echo "- Branch: $BRANCH"
             echo "- Commit: ${{ github.sha }}"
@@ -515,7 +487,7 @@ jobs:
       - name: Upload zip artifact
         uses: actions/upload-artifact@v4
         with:
-          name: bakasu-test-${{ inputs.device }}-v${{ github.run_number }}
+          name: kazesu-test-${{ inputs.device }}-v${{ github.run_number }}
           # Only the flashable zip(s). Uploading the changelog/version files
           # alongside the zips made upload-artifact keep the artifacts/
           # directory as the common ancestor, so the download wrapped the
