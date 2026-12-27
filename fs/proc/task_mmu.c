@@ -1715,7 +1715,7 @@ static int reclaim_pte_range(pmd_t *pmd, unsigned long addr,
 	int isolated;
 	int reclaimed;
 
-	split_huge_pmd(vma, addr, pmd);
+	split_huge_pmd(vma, pmd, addr);
 	if (pmd_trans_unstable(pmd) || !rp->nr_to_reclaim)
 		return 0;
 cont:
@@ -1768,12 +1768,7 @@ struct reclaim_param reclaim_task_anon(struct task_struct *task,
 	struct mm_struct *mm;
 	struct vm_area_struct *vma;
 	struct mm_walk reclaim_walk = {};
-	struct reclaim_param rp;
-	struct mm_struct *mm = vma->vm_mm;
-
-	/* Abort operation if there any any process want to act on the mm */
-	if (rwsem_is_contended(&mm->mmap_sem))
-		return -EINTR;
+	struct reclaim_param rp = {};
 
 	rp.nr_reclaimed = 0;
 	rp.nr_scanned = 0;
@@ -1781,6 +1776,12 @@ struct reclaim_param reclaim_task_anon(struct task_struct *task,
 	mm = get_task_mm(task);
 	if (!mm)
 		goto out;
+
+	/* Don't get in the way of anyone waiting on the mm */
+	if (rwsem_is_contended(&mm->mmap_sem)) {
+		mmput(mm);
+		goto out;
+	}
 
 	reclaim_walk.mm = mm;
 	reclaim_walk.pmd_entry = reclaim_pte_range;
@@ -1901,8 +1902,10 @@ static ssize_t reclaim_write(struct file *file, const char __user *buf,
 		while (vma) {
 			if (vma->vm_start > end)
 				break;
-			if (is_vm_hugetlb_page(vma))
+			if (is_vm_hugetlb_page(vma)) {
+				vma = vma->vm_next;
 				continue;
+			}
 
 			rp.vma = vma;
 			walk_page_range(max(vma->vm_start, start),
